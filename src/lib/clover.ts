@@ -39,6 +39,18 @@ export interface CloverClient {
   getOrderSummary(orderId: string): Promise<CloverOrderSummary | null>;
   getPaidOrder(orderId: string): Promise<CloverPaidOrder | null>;
   addDiscount(orderId: string, name: string, amountCents: number): Promise<void>;
+  /** Finds the Clover customer with this phone, or creates one. Null in mock mode. */
+  ensureCustomer(c: { firstName: string; lastName: string; phone: string; email: string | null }): Promise<string | null>;
+  /** Paid orders changed since `sinceMs` that have a customer attached. */
+  listRecentPaidOrders(sinceMs: number): Promise<{ id: string; customerIds: string[] }[]>;
+  /** Open orders with this Clover customer attached (in mock mode: every open order). */
+  listOpenOrdersForCustomer(customerId: string | null): Promise<CloverOrderSummary[]>;
+}
+
+/** Clover stores phone numbers as typed; search the forms a cashier is likely to use. */
+export function phoneSearchForms(e164: string): string[] {
+  const d = e164.replace(/\D/g, "").slice(-10);
+  return [d, `+1${d}`, `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}`, `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}`];
 }
 
 /* ---------------- live ---------------- */
@@ -63,6 +75,7 @@ interface RawOrder {
   discounts?: { elements?: { amount?: number; percentage?: number }[] };
   payments?: { elements?: { amount?: number; taxAmount?: number; result?: string }[] };
   customers?: { elements?: { id: string; phoneNumbers?: { elements?: { phoneNumber?: string }[] } }[] };
+  modifiedTime?: number;
 }
 
 function lineSubtotal(order: RawOrder): number {
@@ -171,6 +184,51 @@ class LiveClover implements CloverClient {
       body: JSON.stringify({ name, amount: -Math.abs(amountCents) }),
     });
   }
+
+  async ensureCustomer(c: { firstName: string; lastName: string; phone: string; email: string | null }) {
+    for (const form of phoneSearchForms(c.phone)) {
+      const qs = new URLSearchParams({ filter: `phoneNumber=${form}`, limit: "1" });
+      const found = await this.req<{ elements?: { id: string }[] }>(`/customers?${qs}`);
+      if (found.elements?.[0]?.id) return found.elements[0].id;
+    }
+    const d = c.phone.replace(/\D/g, "").slice(-10);
+    const created = await this.req<{ id: string }>(`/customers`, {
+      method: "POST",
+      body: JSON.stringify({
+        firstName: c.firstName.slice(0, 64),
+        lastName: c.lastName.slice(0, 64),
+        phoneNumbers: [{ phoneNumber: `(${d.slice(0, 3)}) ${d.slice(3, 6)}-${d.slice(6)}` }],
+        ...(c.email ? { emailAddresses: [{ emailAddress: c.email }] } : {}),
+        metadata: { note: "VaporTech Rewards member" },
+      }),
+    });
+    return created.id;
+  }
+
+  async listRecentPaidOrders(sinceMs: number) {
+    const all: RawOrder[] = [];
+    for (let offset = 0; offset < 1000; offset += 100) {
+      const qs = new URLSearchParams({ expand: "customers", limit: "100", offset: String(offset), orderBy: "modifiedTime DESC" });
+      qs.append("filter", `modifiedTime>${Math.floor(sinceMs)}`);
+      const page = (await this.req<{ elements?: RawOrder[] }>(`/orders?${qs}`)).elements ?? [];
+      all.push(...page);
+      if (page.length < 100) break;
+    }
+    return all
+      .filter((o) => o.paymentState === "PAID" || o.state === "locked")
+      .map((o) => ({ id: o.id, customerIds: (o.customers?.elements ?? []).map((c) => c.id) }))
+      .filter((o) => o.customerIds.length > 0);
+  }
+
+  async listOpenOrdersForCustomer(customerId: string | null) {
+    if (!customerId) return [];
+    const qs = new URLSearchParams({ filter: "state=open", orderBy: "modifiedTime DESC", limit: "25", expand: "lineItems,discounts,customers" });
+    qs.append("filter", `modifiedTime>${Date.now() - 12 * 3600_000}`);
+    const data = await this.req<{ elements?: RawOrder[] }>(`/orders?${qs}`);
+    return (data.elements ?? [])
+      .filter((o) => (o.customers?.elements ?? []).some((c) => c.id === customerId))
+      .map(summarize);
+  }
 }
 
 /* ---------------- mock ---------------- */
@@ -264,6 +322,15 @@ class MockClover implements CloverClient {
     if (!o) throw new Error("mock order not found");
     o.discounts.push({ name, amountCents: Math.abs(amountCents) });
     await writeMockOrders(orders);
+  }
+  async ensureCustomer() {
+    return null;
+  }
+  async listRecentPaidOrders() {
+    return [];
+  }
+  async listOpenOrdersForCustomer() {
+    return this.listOpenOrders();
   }
 }
 

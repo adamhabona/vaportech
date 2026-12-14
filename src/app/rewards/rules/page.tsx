@@ -45,7 +45,7 @@ export default function RulesPage() {
                 Purchases: {POINTS.perDollar} point per whole dollar spent before tax and tips, multiplied by your tier ({TIERS.map((t) => `${t.name} ${t.multiplier}x`).join(", ")}).
                 Points post after payment. VaporTech may remove points earned on purchases that are later returned or refunded.
               </li>
-              <li>Check-in: {POINTS.checkInBonus} points once per calendar day when a cashier scans your member QR. No purchase is required.</li>
+              <li>Check-in: {POINTS.checkInBonus} points once per calendar day when a cashier checks you in. No purchase is required.</li>
               <li>
                 Streaks: visiting (check-in or purchase) in consecutive calendar weeks (Monday to Sunday, Eastern time) earns{" "}
                 {POINTS.streakMilestones.map((m) => `${m.bonus} points at ${m.weeks} weeks`).join(", ")}, once per streak.

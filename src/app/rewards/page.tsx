@@ -28,7 +28,7 @@ const FAQS = [
   {
     question: "How does the daily spin work?",
     answer:
-      "Show your member QR at the counter to check in. That unlocks one spin on the prize wheel for the day, right on your phone. No purchase is needed to check in or spin. Prizes are bonus points, money off a future purchase, or VaporTech merch. Higher tiers get better odds.",
+      "Visit the store and ask the cashier to check you in, or pay with your number on the sale. That unlocks one spin on the prize wheel for the day, right on your phone. No purchase is needed to check in or spin. Prizes are bonus points, money off a future purchase, or VaporTech merch. Higher tiers get better odds.",
   },
   {
     question: "How does Bring a Friend work?",
