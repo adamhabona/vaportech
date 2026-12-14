@@ -1,6 +1,8 @@
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { clearVerifiedPhone, getVerifiedPhone, REF_COOKIE, setMemberSession } from "@/lib/auth";
 import { body, fail, handle, json } from "@/lib/api";
+import { linkCloverCustomer } from "@/lib/rewards/clover-sync";
 import { rewards } from "@/lib/rewards/server";
 
 interface JoinBody {
@@ -36,5 +38,6 @@ export const POST = handle(async (req: Request) => {
   await clearVerifiedPhone();
   jar.delete(REF_COOKIE);
   await setMemberSession(member.id);
+  after(() => linkCloverCustomer(member));
   return json({ ok: true, referred });
 });

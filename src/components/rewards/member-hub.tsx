@@ -9,6 +9,7 @@ import type { RewardDef, SpinPrize } from "@/lib/rewards/config";
 import type { MemberSummary } from "@/lib/rewards/service";
 import type { PublicMember } from "@/lib/rewards/types";
 import { BadgeIcon, ShareInvite, TierRing } from "./bits";
+import { CounterSheet } from "./counter-sheet";
 import { SpinWheel } from "./spin-wheel";
 
 export type HubData = Omit<MemberSummary, "member"> & { member: PublicMember };
@@ -16,6 +17,8 @@ export type HubData = Omit<MemberSummary, "member"> & { member: PublicMember };
 interface Props {
   data: HubData;
   qrSvg: string;
+  /** Phone number barcode for the Clover Station scanner. */
+  barcodeSvg: string;
   inviteUrl: string;
   catalog: RewardDef[];
   slices: { id: string; label: string }[];
@@ -42,12 +45,13 @@ function CardTitle({ icon, children, aside }: { icon: React.ReactNode; children:
   );
 }
 
-export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, streakMilestones }: Props) {
+export function MemberHub({ data, qrSvg, barcodeSvg, inviteUrl, catalog, slices, wallet, streakMilestones }: Props) {
   const router = useRouter();
   const [prize, setPrize] = useState<{ prize: SpinPrize; code: string | null } | null>(null);
   const pending = useRef<{ prize: SpinPrize; code: string | null } | null>(null);
   const [redeeming, setRedeeming] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [using, setUsing] = useState<HubData["coupons"][number] | null>(null);
 
   const { member, tier, streak } = data;
   const nextMilestone = streakMilestones.find((m) => m.weeks > streak.current) ?? null;
@@ -70,7 +74,7 @@ export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, str
     setRedeeming(null);
     if (!res.ok) setMessage(json.error);
     else {
-      setMessage(`Unlocked: ${r.name}. Show your QR at the counter to use it.`);
+      setMessage(`Unlocked: ${r.name}. It's under Ready to use.`);
       router.refresh();
     }
   }
@@ -127,7 +131,12 @@ export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, str
               </div>
             </div>
           </div>
-          <p className="text-white/50 text-sm mt-5">Show this code at the counter to check in, earn points and use rewards.</p>
+          <div className="mt-5 rounded-2xl bg-white p-3">
+            <div className="h-14 [&>svg]:w-full [&>svg]:h-full" aria-label="Barcode of your phone number" dangerouslySetInnerHTML={{ __html: barcodeSvg }} />
+          </div>
+          <p className="text-white/50 text-sm mt-3">
+            At checkout, the cashier adds you to the sale on the Clover (scan this barcode or give your phone number). Your points and today&apos;s spin show up here after you pay.
+          </p>
           {wallet ? (
             <div className="mt-4">
               <a href="/api/wallet/add" className="inline-flex items-center gap-2 rounded-full bg-black border border-white/25 px-4 py-2.5 text-sm font-medium hover:border-white/50">
@@ -170,7 +179,7 @@ export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, str
               slices={slices}
               onSpin={doSpin}
               disabled={!data.visitedToday || data.spunToday !== null}
-              disabledLabel={data.spunToday ? "Come back tomorrow" : "Check in to unlock"}
+              disabledLabel={data.spunToday ? "Come back tomorrow" : "Visit to unlock"}
               onDone={() => {
                 setPrize(pending.current);
                 router.refresh();
@@ -184,7 +193,7 @@ export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, str
               ) : data.visitedToday ? (
                 <p className="text-white">You&apos;re checked in. Your spin is ready.</p>
               ) : (
-                <p>Show your QR at the counter to check in. That earns {"+"}10 points and unlocks today&apos;s spin. No purchase needed.</p>
+                <p>Your spin unlocks when you visit: pay with your number on the sale, or ask the cashier to check you in (+10 points, no purchase needed).</p>
               )}
               <p className="text-white/40 text-xs">
                 Higher tiers get better odds. Prizes are points, money off a purchase, or VaporTech merch.{" "}
@@ -235,10 +244,13 @@ export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, str
                   <div className="text-white/50 text-xs mt-1">
                     Code <span className="font-mono tracking-widest text-white/80">{c.code}</span> · expires {new Date(c.expiresAt).toLocaleDateString()}
                   </div>
+                  <button onClick={() => setUsing(c)} className="mt-3 rounded-full bg-white text-black px-4 py-1.5 text-sm font-semibold">
+                    Use now
+                  </button>
                 </li>
               ))}
             </ul>
-            <p className="text-white/40 text-xs mt-3">Show your QR at checkout and the cashier applies it.</p>
+            <p className="text-white/40 text-xs mt-3">At checkout, tap Use now and hand your phone to the cashier. Bring your ID.</p>
           </Card>
         ) : null}
 
@@ -308,6 +320,17 @@ export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, str
           </ul>
         </Card>
       </div>
+
+      {using ? (
+        <CounterSheet
+          coupon={using}
+          member={member}
+          onClose={(changed) => {
+            setUsing(null);
+            if (changed) router.refresh();
+          }}
+        />
+      ) : null}
 
       <AnimatePresence>
         {prize ? (
