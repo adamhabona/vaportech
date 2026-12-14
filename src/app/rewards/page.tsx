@@ -19,7 +19,7 @@ const FAQS = [
   {
     question: "How do I join VaporTech Rewards?",
     answer:
-      "Scan the QR code at the counter or tap Join on this page. Enter your mobile number, confirm the one-time code we text you, and add your name and birthday. You get 50 points the moment you join. You must be 21 or older.",
+      "Scan the QR code at the counter or tap Join on this page. Enter your mobile number and add your name and birthday. You get 50 points the moment you join. You must be 21 or older.",
   },
   {
     question: "How do I earn points?",
@@ -47,7 +47,7 @@ const FAQS = [
   {
     question: "Do you send marketing texts?",
     answer:
-      "No. We only text you a one-time sign-in code when you ask for it. If you give us your email and opt in, we'll send drops, double points days and reward reminders there. You can unsubscribe any time.",
+      "No. We never text you. If you give us your email and opt in, we'll send drops, double points days and reward reminders there. You can unsubscribe any time.",
   },
 ];
 

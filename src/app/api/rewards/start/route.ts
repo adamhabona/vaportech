@@ -1,15 +1,18 @@
 import { setMemberSession, setVerifiedPhone } from "@/lib/auth";
-import { body, fail, handle, json, limited } from "@/lib/api";
+import { body, clientIp, fail, handle, json, limited } from "@/lib/api";
 import { getRepo } from "@/lib/rewards";
 import { normalizePhone } from "@/lib/rewards/engine";
-import { checkCode } from "@/lib/otp";
 
+/**
+ * Sign in or start joining with a phone number alone. There is no SMS code:
+ * points can only be spent at the counter, and staff check the member's ID
+ * against their name before any reward is redeemed or applied.
+ */
 export const POST = handle(async (req: Request) => {
-  const { phone: raw, code } = await body<{ phone: string; code: string }>(req);
+  if (limited(`start-ip:${clientIp(req)}`, 20, 60 * 60 * 1000)) return fail("Too many tries. Try again later.", 429);
+  const { phone: raw } = await body<{ phone: string }>(req);
   const phone = normalizePhone(raw ?? "");
   if (!phone) return fail("Enter a valid US mobile number.");
-  if (limited(`otp-check:${phone}`, 8, 15 * 60 * 1000)) return fail("Too many tries. Request a new code in a few minutes.", 429);
-  if (!(await checkCode(phone, String(code ?? "").trim()))) return fail("That code didn't match. Try again.", 401);
 
   const member = await getRepo().getMemberByPhone(phone);
   if (member) {

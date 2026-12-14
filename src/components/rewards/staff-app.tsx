@@ -1,7 +1,7 @@
 "use client";
 
 import { AnimatePresence, motion } from "framer-motion";
-import { BadgeCheck, Camera, CameraOff, Delete, Flame, Link2, Loader2, LogOut, Receipt, RefreshCw, Search, ShieldAlert, Sparkles, X } from "lucide-react";
+import { BadgeCheck, Camera, CameraOff, Delete, Flame, Link2, Loader2, LogOut, Receipt, RefreshCw, Search, IdCard, ShieldAlert, Sparkles, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { RewardDef } from "@/lib/rewards/config";
 import type { StaffMemberView } from "@/lib/staff/guard";
@@ -269,19 +269,27 @@ function MemberPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [linked, setLinked] = useState<CloverOrderSummary | null>(null);
   const [mockMode, setMockMode] = useState(false);
+  // No SMS codes: anyone who knows a number can open that member's page, so
+  // nothing is spent until staff confirm the photo ID matches this member.
+  const [idOk, setIdOk] = useState(false);
   const m = member.member;
+  const hasSomethingToSpend = member.coupons.length > 0 || catalog.some((r) => member.points >= (r.cost ?? 0));
 
   async function act(key: string, url: string, data: unknown, success: (json: Record<string, unknown>) => string) {
     setBusy(key);
     const { ok, json } = await api(url, data);
     setBusy(null);
-    if (!ok) return toast(json.error ?? "Failed");
+    if (!ok) {
+      toast(json.error ?? "Failed");
+      return false;
+    }
     if (json.member) onUpdate(json.member as StaffMemberView);
     toast(success(json));
+    return true;
   }
 
   async function applyCoupon(couponId: string, orderId: string | null) {
-    const { ok, json } = await api<{ member: StaffMemberView }>("/api/staff/apply-coupon", { memberId: m.id, couponId, orderId });
+    const { ok, json } = await api<{ member: StaffMemberView }>("/api/staff/apply-coupon", { memberId: m.id, couponId, orderId, idChecked: idOk });
     if (!ok) throw new Error(json.error ?? "Couldn't apply");
     onUpdate(json.member);
     toast("Reward applied");
@@ -318,10 +326,20 @@ function MemberPanel({
           <ShieldAlert className="text-amber-200 shrink-0" />
           <div className="flex-1 text-sm text-amber-50">First visit: check their ID. Name and birthday must match.</div>
           <button
-            onClick={() => act("id", "/api/staff/verify-id", { memberId: m.id }, () => "ID verified")}
+            onClick={() => act("id", "/api/staff/verify-id", { memberId: m.id }, () => "ID verified").then((ok) => ok && setIdOk(true))}
             className="rounded-full bg-amber-200 text-black px-4 py-2 text-sm font-semibold shrink-0"
           >
             {busy === "id" ? <Loader2 size={16} className="animate-spin" /> : "ID checked"}
+          </button>
+        </div>
+      ) : !idOk && hasSomethingToSpend ? (
+        <div className="mt-5 rounded-2xl bg-sky-300/10 border border-sky-300/30 p-4 flex items-center gap-4">
+          <IdCard className="text-sky-200 shrink-0" />
+          <div className="flex-1 text-sm text-sky-50">
+            Redeeming? Check their ID first. It must say {m.firstName} {m.lastName}.
+          </div>
+          <button onClick={() => setIdOk(true)} className="rounded-full bg-sky-200 text-black px-4 py-2 text-sm font-semibold shrink-0">
+            ID matches
           </button>
         </div>
       ) : null}
@@ -390,13 +408,18 @@ function MemberPanel({
                 </span>
                 {c.kind === "merch" ? (
                   <button
+                    disabled={!idOk}
                     onClick={() => applyCoupon(c.id, null).catch((e) => toast((e as Error).message))}
-                    className="rounded-full bg-white text-black px-4 py-2 text-sm font-semibold"
+                    className="rounded-full bg-white text-black px-4 py-2 text-sm font-semibold disabled:opacity-30"
                   >
                     Hand over
                   </button>
                 ) : (
-                  <button onClick={() => setPicker({ kind: "coupon", couponId: c.id, name: c.name })} className="rounded-full bg-white text-black px-4 py-2 text-sm font-semibold">
+                  <button
+                    disabled={!idOk}
+                    onClick={() => setPicker({ kind: "coupon", couponId: c.id, name: c.name })}
+                    className="rounded-full bg-white text-black px-4 py-2 text-sm font-semibold disabled:opacity-30"
+                  >
                     Apply
                   </button>
                 )}
@@ -412,8 +435,8 @@ function MemberPanel({
           {catalog.map((r) => (
             <button
               key={r.id}
-              disabled={member.points < (r.cost ?? 0) || busy !== null}
-              onClick={() => act(`redeem-${r.id}`, "/api/staff/redeem", { memberId: m.id, rewardId: r.id }, () => `Unlocked ${r.name}`)}
+              disabled={!idOk || member.points < (r.cost ?? 0) || busy !== null}
+              onClick={() => act(`redeem-${r.id}`, "/api/staff/redeem", { memberId: m.id, rewardId: r.id, idChecked: idOk }, () => `Unlocked ${r.name}`)}
               className="rounded-full border border-white/15 px-3 py-2 text-xs disabled:opacity-30 hover:bg-white/[0.05]"
             >
               {r.name} · {r.cost}
@@ -534,7 +557,7 @@ export function StaffApp({ authed, catalog }: { authed: boolean; catalog: Reward
 
         <div>
           {member ? (
-            <MemberPanel member={member} catalog={catalog} onUpdate={setMember} onClose={() => setMember(null)} toast={toast} />
+            <MemberPanel key={member.member.id} member={member} catalog={catalog} onUpdate={setMember} onClose={() => setMember(null)} toast={toast} />
           ) : (
             <div className="rounded-3xl border border-dashed border-white/15 p-10 text-center text-white/40">Scan a member QR or look them up to begin.</div>
           )}

@@ -15,7 +15,7 @@ interface JoinBody {
 
 export const POST = handle(async (req: Request) => {
   const phone = await getVerifiedPhone();
-  if (!phone) return fail("Your phone verification expired. Start again.", 401, "phone_expired");
+  if (!phone) return fail("That took a while. Enter your number again.", 401, "phone_expired");
   const b = await body<JoinBody>(req);
   if (!b.agree) return fail("Please accept the program rules to join.");
   const email = (b.email ?? "").trim();

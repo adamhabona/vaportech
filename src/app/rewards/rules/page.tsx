@@ -33,7 +33,7 @@ export default function RulesPage() {
             <h2>1. Sponsor and eligibility</h2>
             <p>
               VaporTech Rewards is run by {BUSINESS.name}, {address} (&quot;VaporTech&quot;). Membership is free and open only to legal residents of the United States who
-              are 21 or older. One account per person and per mobile number. VaporTech may check government ID before honoring any reward. Employees may join but
+              are 21 or older. One account per person and per mobile number. VaporTech checks government ID on your first visit and before honoring any reward, and the name on the ID must match the account. Employees may join but
               are not eligible for leaderboard prizes.
             </p>
           </div>
@@ -119,7 +119,7 @@ export default function RulesPage() {
           <div>
             <h2>7. Messages and privacy</h2>
             <p>
-              We text your mobile number only to send one-time sign-in codes you request. If you opt in, we email offers and reward reminders; every email has an
+              Your mobile number is your account ID; we never text it. If you opt in, we email offers and reward reminders; every email has an
               unsubscribe link. We never sell your information.
             </p>
           </div>

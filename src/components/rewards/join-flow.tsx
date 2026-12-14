@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
-type Step = "phone" | "code" | "details";
+type Step = "phone" | "details";
 
 interface Props {
   referrerName: string | null;
@@ -33,28 +33,15 @@ export function JoinFlow({ referrerName, refCode }: Props) {
   const router = useRouter();
   const [step, setStep] = useState<Step>("phone");
   const [phone, setPhone] = useState("");
-  const [code, setCode] = useState("");
-  const [devHint, setDevHint] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({ firstName: "", lastName: "", dob: "", email: "", emailOptIn: true, agree: false });
 
-  async function sendCode(e?: React.FormEvent) {
-    e?.preventDefault();
-    setBusy(true);
-    setError(null);
-    const { ok, json } = await post("/api/rewards/otp/send", { phone });
-    setBusy(false);
-    if (!ok) return setError(json.error);
-    setDevHint(Boolean(json.dev));
-    setStep("code");
-  }
-
-  async function verify(e: React.FormEvent) {
+  async function start(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { ok, json } = await post("/api/rewards/otp/verify", { phone, code });
+    const { ok, json } = await post("/api/rewards/start", { phone });
     setBusy(false);
     if (!ok) return setError(json.error);
     if (json.status === "member") {
@@ -100,7 +87,7 @@ export function JoinFlow({ referrerName, refCode }: Props) {
       <AnimatePresence mode="wait">
         <motion.div key={step} initial={{ opacity: 0, x: 16 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -16 }} transition={{ duration: 0.2 }}>
           {step === "phone" ? (
-            <form onSubmit={sendCode} className="space-y-4">
+            <form onSubmit={start} className="space-y-4">
               <label className="block">
                 <span className="block text-sm text-white/60 mb-2">Mobile number</span>
                 <input
@@ -114,31 +101,8 @@ export function JoinFlow({ referrerName, refCode }: Props) {
                   required
                 />
               </label>
-              <p className="text-xs text-white/40">We text you a one-time code to sign in. No marketing texts, ever.</p>
-              {button("Text me a code", phone.replace(/\D/g, "").length < 10)}
-            </form>
-          ) : null}
-
-          {step === "code" ? (
-            <form onSubmit={verify} className="space-y-4">
-              <label className="block">
-                <span className="block text-sm text-white/60 mb-2">Enter the code sent to {phone}</span>
-                <input
-                  className={`${input} text-center text-2xl tracking-[0.5em] font-mono`}
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  value={code}
-                  onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-                  autoFocus
-                  required
-                />
-              </label>
-              {devHint ? <p className="text-xs text-amber-200/80">Dev mode: SMS is not configured. Use 123456.</p> : null}
-              {button("Verify", code.length < 4)}
-              <button type="button" onClick={() => sendCode()} className="w-full text-sm text-white/50 hover:text-white">
-                Send a new code
-              </button>
+              <p className="text-xs text-white/40">Already a member? Same number signs you back in. We never text you.</p>
+              {button("Continue", phone.replace(/\D/g, "").length < 10)}
             </form>
           ) : null}
 
@@ -157,7 +121,7 @@ export function JoinFlow({ referrerName, refCode }: Props) {
               <label className="block">
                 <span className="block text-sm text-white/60 mb-2">Date of birth</span>
                 <input className={input} type="date" autoComplete="bday" value={form.dob} onChange={(e) => setForm({ ...form, dob: e.target.value })} required />
-                <span className="block text-xs text-white/40 mt-2">You must be 21 or older. We check ID at the counter on your first visit.</span>
+                <span className="block text-xs text-white/40 mt-2">You must be 21 or older. Staff check your ID on your first visit and whenever you redeem a reward.</span>
               </label>
               <label className="block">
                 <span className="block text-sm text-white/60 mb-2">Email (optional)</span>

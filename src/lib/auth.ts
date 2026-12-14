@@ -61,7 +61,7 @@ export async function clearMemberSession() {
   (await cookies()).delete(MEMBER_COOKIE);
 }
 
-/** Proof that the visitor just verified this phone by SMS code. */
+/** The phone number entered on step one of joining, carried to the details step. */
 export async function setVerifiedPhone(phone: string) {
   (await cookies()).set(PHONE_COOKIE, await sign("phone", phone, PHONE_MAX_AGE), { ...base, maxAge: PHONE_MAX_AGE });
 }
