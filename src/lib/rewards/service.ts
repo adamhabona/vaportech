@@ -157,7 +157,7 @@ export function createRewardsService({ repo, notify, rand = secureRand }: Servic
           dob: input.dob,
           referralCode: `${firstName.replace(/[^a-z]/gi, "").slice(0, 5).toUpperCase() || "VAPOR"}${randomCode(3, secureRand)}`,
           qrToken: token(),
-          walletAuthToken: token(),
+          walletSerial: null,
           cloverCustomerId: null,
           idVerifiedAt: null,
           emailOptIn: Boolean(input.emailOptIn),

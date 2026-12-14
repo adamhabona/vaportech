@@ -23,7 +23,6 @@ export interface PassData {
   streakWeeks: number;
   referralCode: string;
   qrToken: string;
-  walletAuthToken: string;
   couponCount: number;
   updatedAt: string;
 }
@@ -40,7 +39,6 @@ export function toPassData(s: MemberSummary): PassData {
     streakWeeks: s.streak.current,
     referralCode: member.referralCode,
     qrToken: member.qrToken,
-    walletAuthToken: member.walletAuthToken,
     couponCount: s.coupons.length,
     updatedAt: member.updatedAt,
   };

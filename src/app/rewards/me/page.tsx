@@ -7,9 +7,8 @@ import { getMemberId } from "@/lib/auth";
 import { POINTS, REWARD_CATALOG, SPIN_PRIZES } from "@/lib/rewards/config";
 import { rewards } from "@/lib/rewards/server";
 import { publicMember } from "@/lib/rewards/types";
-import { appleConfig } from "@/lib/wallet/apple";
-import { googleConfig } from "@/lib/wallet/google";
 import { qrPayload, siteUrl } from "@/lib/wallet/shared";
+import { walletConfigured } from "@/lib/wallet/walletwallet";
 
 export const metadata: Metadata = {
   title: "My Rewards",
@@ -42,7 +41,7 @@ export default async function MyRewardsPage() {
           inviteUrl={`${siteUrl()}/r/${summary.member.referralCode}`}
           catalog={REWARD_CATALOG}
           slices={SPIN_PRIZES.map((p) => ({ id: p.id, label: p.label }))}
-          wallet={{ apple: appleConfig() !== null, google: googleConfig() !== null }}
+          wallet={walletConfigured()}
           streakMilestones={[...POINTS.streakMilestones]}
         />
       </div>

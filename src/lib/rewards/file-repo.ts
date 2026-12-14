@@ -11,7 +11,6 @@ import type {
   Referral,
   Spin,
   Visit,
-  WalletRegistration,
 } from "./types";
 
 interface Db {
@@ -23,7 +22,6 @@ interface Db {
   spins: Spin[];
   coupons: Coupon[];
   orderLinks: OrderLink[];
-  wallet: WalletRegistration[];
 }
 
 const empty = (): Db => ({
@@ -35,7 +33,6 @@ const empty = (): Db => ({
   spins: [],
   coupons: [],
   orderLinks: [],
-  wallet: [],
 });
 
 /** Outside the project so dev writes don't trigger Fast Refresh. */
@@ -220,26 +217,5 @@ export class FileRepo implements Repo {
       const l = db.orderLinks.find((x) => x.orderId === orderId);
       if (l) Object.assign(l, patch);
     });
-  }
-
-  addWalletRegistration(reg: WalletRegistration) {
-    return this.write((db) => {
-      if (db.wallet.some((w) => w.deviceId === reg.deviceId && w.serial === reg.serial)) return false;
-      db.wallet.push(reg);
-      return true;
-    });
-  }
-  removeWalletRegistration(deviceId: string, serial: string) {
-    return this.write((db) => {
-      db.wallet = db.wallet.filter((w) => !(w.deviceId === deviceId && w.serial === serial));
-    });
-  }
-  listWalletRegistrationsBySerial(serial: string) {
-    return this.read((db) => db.wallet.filter((w) => w.serial === serial));
-  }
-  listWalletSerialsForDevice(deviceId: string, passTypeId: string) {
-    return this.read((db) =>
-      db.wallet.filter((w) => w.deviceId === deviceId && w.passTypeId === passTypeId).map((w) => w.serial),
-    );
   }
 }

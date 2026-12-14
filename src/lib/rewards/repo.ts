@@ -7,7 +7,6 @@ import type {
   Referral,
   Spin,
   Visit,
-  WalletRegistration,
 } from "./types";
 
 /**
@@ -53,9 +52,4 @@ export interface Repo {
   upsertOrderLink(link: OrderLink): Promise<void>;
   getOrderLink(orderId: string): Promise<OrderLink | null>;
   updateOrderLink(orderId: string, patch: Partial<OrderLink>): Promise<void>;
-
-  addWalletRegistration(reg: WalletRegistration): Promise<boolean>;
-  removeWalletRegistration(deviceId: string, serial: string): Promise<void>;
-  listWalletRegistrationsBySerial(serial: string): Promise<WalletRegistration[]>;
-  listWalletSerialsForDevice(deviceId: string, passTypeId: string): Promise<string[]>;
 }

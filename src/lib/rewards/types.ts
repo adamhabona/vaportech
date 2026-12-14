@@ -12,8 +12,8 @@ export interface Member {
   referralCode: string;
   /** Opaque token encoded in the member QR. Rotatable. */
   qrToken: string;
-  /** Secret for Apple Wallet web service auth. */
-  walletAuthToken: string;
+  /** WalletWallet pass serial, set when the member first adds the card to a wallet. */
+  walletSerial: string | null;
   cloverCustomerId: string | null;
   idVerifiedAt: string | null;
   emailOptIn: boolean;
@@ -105,26 +105,18 @@ export interface OrderLink {
   processedAt: string | null;
 }
 
-export interface WalletRegistration {
-  deviceId: string;
-  pushToken: string;
-  serial: string;
-  passTypeId: string;
-  createdAt: string;
-}
-
 export interface LeaderboardRow {
   memberId: string;
   displayName: string;
   referrals: number;
 }
 
-export type PublicMember = Omit<Member, "walletAuthToken" | "qrToken">;
+export type PublicMember = Omit<Member, "walletSerial" | "qrToken">;
 
 /** Member without secrets, safe to send to a browser. */
 export function publicMember(m: Member): PublicMember {
-  const { walletAuthToken, qrToken, ...rest } = m;
-  void walletAuthToken;
+  const { walletSerial, qrToken, ...rest } = m;
+  void walletSerial;
   void qrToken;
   return rest;
 }

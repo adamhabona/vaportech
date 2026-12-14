@@ -19,7 +19,8 @@ interface Props {
   inviteUrl: string;
   catalog: RewardDef[];
   slices: { id: string; label: string }[];
-  wallet: { apple: boolean; google: boolean };
+  /** True when WalletWallet is set up. */
+  wallet: boolean;
   streakMilestones: { weeks: number; bonus: number }[];
 }
 
@@ -127,18 +128,12 @@ export function MemberHub({ data, qrSvg, inviteUrl, catalog, slices, wallet, str
             </div>
           </div>
           <p className="text-white/50 text-sm mt-5">Show this code at the counter to check in, earn points and use rewards.</p>
-          {wallet.apple || wallet.google ? (
-            <div className="flex flex-wrap gap-2 mt-4">
-              {wallet.apple ? (
-                <a href="/api/wallet/apple-pass" className="inline-flex items-center gap-2 rounded-full bg-black border border-white/25 px-4 py-2.5 text-sm font-medium hover:border-white/50">
-                  <Wallet size={16} /> Add to Apple Wallet
-                </a>
-              ) : null}
-              {wallet.google ? (
-                <a href="/api/wallet/google-save" className="inline-flex items-center gap-2 rounded-full bg-black border border-white/25 px-4 py-2.5 text-sm font-medium hover:border-white/50">
-                  <Wallet size={16} /> Add to Google Wallet
-                </a>
-              ) : null}
+          {wallet ? (
+            <div className="mt-4">
+              <a href="/api/wallet/add" className="inline-flex items-center gap-2 rounded-full bg-black border border-white/25 px-4 py-2.5 text-sm font-medium hover:border-white/50">
+                <Wallet size={16} /> Add to Apple or Google Wallet
+              </a>
+              <p className="text-white/40 text-xs mt-2">Your points update on the card by themselves.</p>
             </div>
           ) : null}
         </Card>

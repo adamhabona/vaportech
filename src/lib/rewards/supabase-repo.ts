@@ -9,7 +9,6 @@ import type {
   Referral,
   Spin,
   Visit,
-  WalletRegistration,
 } from "./types";
 
 type Row = Record<string, unknown>;
@@ -173,32 +172,5 @@ export class SupabaseRepo implements Repo {
   async updateOrderLink(orderId: string, patch: Partial<OrderLink>) {
     const { error } = await this.db.from("order_links").update(toRow(patch)).eq("order_id", orderId);
     check(error);
-  }
-
-  async addWalletRegistration(reg: WalletRegistration) {
-    const { error } = await this.db.from("wallet_registrations").insert(toRow(reg));
-    if (isDuplicate(error)) return false;
-    check(error);
-    return true;
-  }
-  async removeWalletRegistration(deviceId: string, serial: string) {
-    const { error } = await this.db
-      .from("wallet_registrations")
-      .delete()
-      .eq("device_id", deviceId)
-      .eq("serial", serial);
-    check(error);
-  }
-  listWalletRegistrationsBySerial(serial: string) {
-    return this.many<WalletRegistration>("wallet_registrations", "serial", serial);
-  }
-  async listWalletSerialsForDevice(deviceId: string, passTypeId: string) {
-    const { data, error } = await this.db
-      .from("wallet_registrations")
-      .select("serial")
-      .eq("device_id", deviceId)
-      .eq("pass_type_id", passTypeId);
-    check(error);
-    return (data ?? []).map((r) => r.serial as string);
   }
 }

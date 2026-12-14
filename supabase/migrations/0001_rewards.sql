@@ -11,7 +11,7 @@ create table if not exists members (
   dob date not null,
   referral_code text not null unique,
   qr_token text not null unique,
-  wallet_auth_token text not null,
+  wallet_serial text unique,
   clover_customer_id text unique,
   id_verified_at timestamptz,
   email_opt_in boolean not null default false,
@@ -96,16 +96,6 @@ create table if not exists order_links (
   processed_at timestamptz
 );
 
-create table if not exists wallet_registrations (
-  device_id text not null,
-  push_token text not null,
-  serial text not null,
-  pass_type_id text not null,
-  created_at timestamptz not null default now(),
-  primary key (device_id, serial)
-);
-create index if not exists wallet_registrations_serial_idx on wallet_registrations(serial);
-
 alter table members enable row level security;
 alter table points_ledger enable row level security;
 alter table visits enable row level security;
@@ -114,4 +104,3 @@ alter table member_badges enable row level security;
 alter table spins enable row level security;
 alter table coupons enable row level security;
 alter table order_links enable row level security;
-alter table wallet_registrations enable row level security;

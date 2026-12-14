@@ -42,7 +42,7 @@ const FAQS = [
   {
     question: "Can I add my card to Apple Wallet or Google Wallet?",
     answer:
-      "Yes. Open your rewards page and tap Add to Apple Wallet or Add to Google Wallet. Your card updates itself when your points or tier change, and it pops up on your lock screen when you're at the store.",
+      "Yes. Open your rewards page and tap Add to Apple or Google Wallet. Your card updates itself when your points or tier change, and it pops up on your lock screen when you're at the store.",
   },
   {
     question: "Do you send marketing texts?",
